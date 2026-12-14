@@ -31,15 +31,8 @@ function errorEvento(vals, ev) {
 
 // Lanza Error con un mensaje para el usuario si el texto no cumple el formato
 function leerJornada(texto) {
-  const partes = texto.trim().split(/\s+/).filter(Boolean);
-  let k = 0;
-
-  const entero = (que) => {
-    if (k >= partes.length) throw new Error(`Falta ${que}.`);
-    const t = partes[k++];
-    if (!/^[+-]?\d+$/.test(t)) throw new Error(`Se esperaba ${que} y se encontró "${t}".`);
-    return Number(t);
-  };
+  const lector = crearLector(texto);
+  const { entero } = lector;
 
   const n = entero('N, la cantidad de ventanillas');
   const q = entero('Q, la cantidad de eventos');
@@ -56,8 +49,8 @@ function leerJornada(texto) {
   const eventos = [];
   const simulados = vals.slice(); // para comprobar que ninguna ventanilla quede negativa
   for (let i = 1; i <= q; i++) {
-    if (k >= partes.length) throw new Error(`Se anunciaron ${q} eventos y solo hay ${i - 1}.`);
-    const tipo = partes[k++].toUpperCase();
+    if (!lector.quedan()) throw new Error(`Se anunciaron ${q} eventos y solo hay ${i - 1}.`);
+    const tipo = lector.palabra().toUpperCase();
     let ev;
     if (tipo === 'U') ev = { tipo, p: entero(`la ventanilla del evento ${i}`), x: entero(`la cantidad del evento ${i}`) };
     else if (tipo === 'Q') ev = { tipo, l: entero(`el inicio del rango del evento ${i}`), r: entero(`el final del rango del evento ${i}`) };
@@ -69,7 +62,7 @@ function leerJornada(texto) {
     eventos.push(ev);
   }
 
-  if (k < partes.length) throw new Error(`Sobran datos después del evento ${q}: "${partes[k]}".`);
+  if (lector.quedan()) throw new Error(`Sobran datos después del evento ${q}: "${lector.ver()}".`);
   return { vals, eventos };
 }
 

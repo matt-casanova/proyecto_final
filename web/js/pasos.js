@@ -32,10 +32,6 @@ const LINEA_ACTUALIZAR = { entrar: 0, condicion: 1, sumar: 2, saltar: 3, salir: 
 const LINEA_PREFIJO = { entrar: 1, condicion: 2, sumar: 3, saltar: 4, salir: 6 };
 
 const lowbit = (i) => i & -i;
-// Un solo formateador reutilizado: crear uno por llamada es muy lento
-const FORMATO = new Intl.NumberFormat('es-BO', { useGrouping: 'always' });
-const num = (v) => FORMATO.format(v).replace('-', '−');
-const conSigno = (v) => (v > 0 ? '+' : '') + num(v);
 
 // Ventanillas que resume bit[i]: desde i - lowbit(i) + 1 hasta i
 const inicioBloque = (i) => i - lowbit(i) + 1;

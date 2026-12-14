@@ -16,6 +16,7 @@
       <nav aria-label="Principal">
         <a href="index.html">Inicio</a>
         <a href="ventanillas.html" aria-current="page">Ventanillas</a>
+        <a href="salas.html">Salas</a>
       </nav>
     </div>
   </header>
@@ -63,18 +64,7 @@
 
         <section class="reproductor" aria-label="Control de la animación">
           <p class="narracion" id="narracion" aria-live="polite"></p>
-          <div class="controles">
-            <button type="button" id="inicio" aria-label="Ir al inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5l-9 7 9 7z"/></svg></button>
-            <button type="button" id="atras" aria-label="Paso anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l-9 7 9 7z"/></svg></button>
-            <button type="button" id="reproducir" class="grande" aria-label="Reproducir"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5l11 7-11 7z"/><path class="i-pausa" d="M8 5v14M16 5v14"/></svg></button>
-            <button type="button" id="adelante" aria-label="Paso siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l9 7-9 7z"/></svg></button>
-            <button type="button" id="final" aria-label="Ir al final"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l9 7-9 7z"/></svg></button>
-            <input type="range" id="linea-tiempo" min="0" max="0" value="0" aria-label="Paso de la animación">
-            <span class="contador" id="contador"></span>
-            <label class="velocidad">Velocidad
-              <select id="velocidad"><option value="2200">0,5×</option><option value="1100" selected>1×</option><option value="550">2×</option></select>
-            </label>
-          </div>
+          <div class="controles" id="controles"></div>
         </section>
       </div>
 
@@ -131,6 +121,7 @@
 
   <footer class="pie"><div class="ancho">Proyecto final de Algorítmica II, UPB</div></footer>
 
+  <script src="js/comun.js"></script>
   <script src="js/fenwick.js"></script>
   <script src="js/pasos.js"></script>
   <script src="js/entrada.js"></script>

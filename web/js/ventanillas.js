@@ -1,14 +1,5 @@
 // Interfaz de la pagina de ventanillas: estado de la jornada, dibujo y reproductor.
 
-const $ = (id) => document.getElementById(id);
-
-function crear(etiqueta, clase, texto) {
-  const el = document.createElement(etiqueta);
-  if (clase) el.className = clase;
-  if (texto !== undefined) el.textContent = texto;
-  return el;
-}
-
 // ---------- Estado ----------
 
 let vals = [];         // vals[1..n]: operaciones de cada ventanilla
@@ -19,8 +10,24 @@ let modo = 'Q';
 let anclaRango = null; // primer clic de un rango
 
 let pasos = [];
-let actual = 0;
-let temporizador = null;
+const reproductor = new Reproductor($('controles'), (k, ultimo) => {
+  const paso = pasos[k];
+  dibujarTablero(paso);
+  pintarCodigo($('codigo'), CODIGO, paso.funciones, paso.lineas);
+  pintarVariables($('variables'), paso.variables);
+  dibujarBinario(paso.binario);
+  $('narracion').textContent = paso.texto;
+
+  if (ultimo && eventos.some((e) => e.estado === 'animando')) {
+    cerrarAnimados();
+    dibujarEventos();
+  }
+});
+
+function mostrarPasos(lista, reproducir) {
+  pasos = lista;
+  reproductor.cargar(pasos.length, { reproducir });
+}
 
 function iniciarJornada(jornada) {
   vals = jornada.vals.slice();
@@ -150,7 +157,6 @@ function dibujarEventos() {
 
 // ---------- Tablero ----------
 
-const SVG = 'http://www.w3.org/2000/svg';
 let vistaVentanillas = [];
 let vistaBloques = [];
 let flechas = null;
@@ -187,9 +193,7 @@ function armarTablero(n) {
     vistaBloques[i] = bloque;
   }
 
-  flechas = document.createElementNS(SVG, 'svg');
-  flechas.setAttribute('class', 'flechas');
-  flechas.setAttribute('aria-hidden', 'true');
+  flechas = crearSvg('svg', { class: 'flechas', 'aria-hidden': 'true' });
   tablero.append(flechas);
 }
 
@@ -216,7 +220,7 @@ function dibujarTablero(paso) {
 
   marcarEleccion();
   dibujarFlechas(paso);
-  if (paso.activo) acercar(vistaBloques[paso.activo].querySelector('.nudo'));
+  if (paso.activo) acercar($('desliza'), vistaBloques[paso.activo].querySelector('.nudo'));
 }
 
 function caja(el) {
@@ -231,9 +235,10 @@ function dibujarFlechas(paso) {
     const A = caja(vistaBloques[de].querySelector('.nudo'));
     const B = caja(vistaBloques[a].querySelector('.nudo'));
     const medio = (A.abajo + B.arriba) / 2;
-    const linea = document.createElementNS(SVG, 'path');
-    linea.setAttribute('d', `M${A.x} ${A.abajo}C${A.x} ${medio + 6} ${B.x} ${medio - 6} ${B.x} ${B.arriba - 3}`);
-    linea.setAttribute('marker-end', 'url(#punta)');
+    const linea = crearSvg('path', {
+      d: `M${A.x} ${A.abajo}C${A.x} ${medio + 6} ${B.x} ${medio - 6} ${B.x} ${B.arriba - 3}`,
+      'marker-end': 'url(#punta)',
+    });
     if (paso.tipo === 'saltar' && k === paso.saltos.length - 1) {
       linea.setAttribute('pathLength', '1');
       linea.setAttribute('class', 'nueva');
@@ -242,39 +247,7 @@ function dibujarFlechas(paso) {
   });
 }
 
-// Con muchas ventanillas el tablero se desliza: mantiene a la vista el bloque activo
-function acercar(el) {
-  const marco = $('desliza');
-  const r = el.getBoundingClientRect();
-  const m = marco.getBoundingClientRect();
-  if (r.left < m.left || r.right > m.right) {
-    marco.scrollLeft += r.left + r.width / 2 - (m.left + m.width / 2);
-  }
-}
-
-// ---------- Codigo, variables y binario ----------
-
-function dibujarCodigo(paso) {
-  const principal = paso.funciones.at(-1);
-  $('codigo').replaceChildren(...paso.funciones.map((fn) => {
-    const pre = crear('pre');
-    CODIGO[fn].forEach((linea, i) => {
-      let clase = '';
-      if (paso.lineas[fn] === i) {
-        // consultar queda en espera mientras se ejecuta prefijo
-        clase = fn === principal || paso.lineas[principal] === undefined ? 'actual' : 'en-espera';
-      }
-      pre.append(crear('span', clase, linea));
-    });
-    return pre;
-  }));
-
-  $('variables').replaceChildren(...paso.variables.map(([nombre, valor]) => {
-    const par = crear('div');
-    par.append(crear('dt', '', nombre), crear('dd', '', valor));
-    return par;
-  }));
-}
+// ---------- Binario ----------
 
 const BITS = 8;
 const aBinario = (v) => (v & (2 ** BITS - 1)).toString(2).padStart(BITS, '0');
@@ -300,74 +273,9 @@ function dibujarBinario(b) {
   zona.replaceChildren(tabla, crear('p', 'cuenta', cuenta));
 }
 
-// ---------- Reproductor ----------
-
-function mostrarPasos(lista, reproducirYa) {
-  pausar();
-  pasos = lista;
-  $('linea-tiempo').max = pasos.length - 1;
-  irA(0);
-  if (reproducirYa) reproducir();
-}
-
-function irA(k) {
-  actual = Math.max(0, Math.min(k, pasos.length - 1));
-  const paso = pasos[actual];
-  dibujarTablero(paso);
-  dibujarCodigo(paso);
-  dibujarBinario(paso.binario);
-  $('narracion').textContent = paso.texto;
-
-  const ultimo = actual === pasos.length - 1;
-  const unico = pasos.length === 1;
-  $('linea-tiempo').value = actual;
-  $('linea-tiempo').disabled = unico;
-  $('contador').textContent = unico ? '' : `Paso ${actual + 1} de ${pasos.length}`;
-  $('inicio').disabled = $('atras').disabled = actual === 0;
-  $('adelante').disabled = $('final').disabled = ultimo;
-  $('reproducir').disabled = unico;
-
-  if (ultimo) {
-    pausar();
-    if (eventos.some((e) => e.estado === 'animando')) {
-      cerrarAnimados();
-      dibujarEventos();
-    }
-  }
-}
-
-function programar() {
-  clearTimeout(temporizador);
-  temporizador = setTimeout(() => {
-    irA(actual + 1);
-    if (temporizador) programar(); // irA pausa al llegar al ultimo paso
-  }, Number($('velocidad').value));
-}
-
-function reproducir() {
-  if (pasos.length < 2) return;
-  if (actual === pasos.length - 1) irA(0);
-  $('reproducir').classList.add('sonando');
-  $('reproducir').setAttribute('aria-label', 'Pausar');
-  programar();
-}
-
-function pausar() {
-  clearTimeout(temporizador);
-  temporizador = null;
-  $('reproducir').classList.remove('sonando');
-  $('reproducir').setAttribute('aria-label', 'Reproducir');
-}
-
-const alternar = () => (temporizador ? pausar() : reproducir());
-const moverA = (k) => { pausar(); irA(k); };
-
 // ---------- Formulario ----------
 
-function mostrarError(texto) {
-  $('error').textContent = texto || '';
-  $('error').hidden = !texto;
-}
+const mostrarError = (texto) => ponerError('error', texto);
 
 function cambiarModo(nuevo) {
   modo = nuevo;
@@ -396,9 +304,6 @@ function elegir(i) {
   marcarEleccion();
 }
 
-// Campo vacio -> NaN, para que no se confunda con 0
-const leerCampo = (id) => ($(id).value.trim() === '' ? NaN : Number($(id).value));
-
 function marcarEleccion() {
   const [a, b] = modo === 'U'
     ? [leerCampo('campo-p'), leerCampo('campo-p')]
@@ -406,10 +311,7 @@ function marcarEleccion() {
   vistaVentanillas.forEach((el, i) => el.classList.toggle('elegida', i >= a && i <= b));
 }
 
-function mostrarErrorCarga(texto) {
-  $('error-carga').textContent = texto;
-  $('error-carga').hidden = !texto;
-}
+const mostrarErrorCarga = (texto) => ponerError('error-carga', texto);
 
 // Abre el cuadro con la jornada actual, para poder copiarla o corregirla
 function abrirCarga() {
@@ -420,7 +322,7 @@ function abrirCarga() {
     ...validos.map((e) => textoEvento(e.ev)),
   ].join('\n');
   mostrarErrorCarga('');
-  pausar();
+  reproductor.pausar();
   $('carga').showModal();
 }
 
@@ -446,24 +348,6 @@ $('construir').addEventListener('click', () => {
   cerrarAnimados();
   dibujarEventos();
   mostrarPasos(pasosConstruir(vals), true);
-});
-
-$('inicio').addEventListener('click', () => moverA(0));
-$('atras').addEventListener('click', () => moverA(actual - 1));
-$('adelante').addEventListener('click', () => moverA(actual + 1));
-$('final').addEventListener('click', () => moverA(pasos.length - 1));
-$('reproducir').addEventListener('click', alternar);
-$('linea-tiempo').addEventListener('input', (e) => moverA(Number(e.target.value)));
-$('velocidad').addEventListener('change', () => { if (temporizador) programar(); });
-
-// Teclado: flechas para avanzar y retroceder, espacio para reproducir o pausar
-document.addEventListener('keydown', (e) => {
-  if ($('carga').open || e.target.closest('input, select, textarea')) return;
-  if (e.key === 'ArrowRight') moverA(actual + 1);
-  else if (e.key === 'ArrowLeft') moverA(actual - 1);
-  else if (e.key === ' ' && !e.target.closest('button, a')) alternar();
-  else return;
-  e.preventDefault();
 });
 
 $('abrir-carga').addEventListener('click', abrirCarga);
@@ -492,6 +376,6 @@ $('azar').addEventListener('click', () => {
   iniciarJornada(jornadaAlAzar(n));
 });
 
-new ResizeObserver(() => dibujarFlechas(pasos[actual])).observe($('tablero'));
+new ResizeObserver(() => dibujarFlechas(pasos[reproductor.k])).observe($('tablero'));
 
 iniciarJornada({ vals: [0, 5, 8, 4, 9, 6, 3, 7, 2], eventos: [] });
