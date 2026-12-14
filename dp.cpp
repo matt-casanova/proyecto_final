@@ -8,7 +8,7 @@ int respuesta=0;
 int inf=100000000;
 vector<int> a;
 vector<int> b;
-vector<vector<array<int,3>>> memo;
+vector<vector<vector<int>>> memo;
 
 int resolver(int fila, int restantes, int anterior){
     if(restantes==0) return 0;
@@ -45,18 +45,24 @@ int main(){
     freopen("input.txt","r",stdin);
     freopen("output.txt","w",stdout);
 
-     while (cin >> N >> k && (N != 0 || k != 0)) {
+    //leer mientras que tanto N como k sean distintos de 0 
+    while (cin >> N >> k && (N != 0 || k != 0)) {
+        //tanto a como b hazlas de tamaaño fijo N
         a.resize(N);
         b.resize(N);
 
+
+        //calculamos el valor total de toda la sala
         int total = 0;
         for (int i = 0; i < N; i++) {
             cin >> a[i] >> b[i];
             total += a[i] + b[i];
         }
 
-        memo.assign(N, vector<array<int, 3>>(k + 1, {-1, -1, -1}));
+        //llenar dp de -1
+        memo.assign(N + 1, vector<vector<int>>(k + 1, vector<int>(3, -1)));
 
+        
         cout << total - resolver(0, k, 0) << '\n';
     }
 }
