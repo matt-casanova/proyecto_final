@@ -2,32 +2,53 @@
 using namespace std;
 
 
-struct Fenwick {
-    int n;
-    vector<long long> bit;
+int N;
+vector<long long> v, ft;
 
-    Fenwick(int n){
-        this->n = n;
-        bit.assign(n + 1, 0);
-    }
-    
-void actualizar(int pos, long long x){
-        while(pos <= n){
-            bit[pos] += x;
-            pos += pos & -pos;
+int bit_bajo(int i) {
+    return (i & -i);
+}
+
+void crear_fenwick_tree(int N){
+    ft.assign(N+1,0);
+
+    for(int i=1;i<=N;i++){
+        ft[i] += v[i-1];
+
+        if(i + bit_bajo(i) <= N){
+            ft[i + bit_bajo(i)] += ft[i];
         }
     }
+}
 
-    long long prefijo(int pos){
-        long long suma = 0;
+long long consulta(int a, int b){
+    if(a == 1){
+        int i = b;
+        long long acum = 0;
 
-        while(pos > 0){
-            suma += bit[pos];
-            pos -= pos & -pos;
+        while(i > 0){
+            acum += ft[i];
+            i -= bit_bajo(i);
         }
 
-        return suma;
+        return acum;
     }
+    else{
+        return consulta(1,b) - consulta(1,a-1);
+    }
+}
+
+void actualizacion(int pos, long long val){
+    long long delta = val - v[pos];
+
+    v[pos] = val;
+    pos++;
+
+    while(pos <= N){
+        ft[pos] += delta;
+        pos += bit_bajo(pos);
+    }
+}
 int main(){
     freopen("input.txt", "r", stdin);
     freopen("output.txt", "w", stdout); 
