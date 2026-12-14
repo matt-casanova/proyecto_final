@@ -10,7 +10,7 @@ struct Fenwick {
         this->n = n;
         bit.assign(n + 1, 0);
     }
-    
+};  
 void actualizar(int pos, long long x){
         while(pos <= n){
             bit[pos] += x;

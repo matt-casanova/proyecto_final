@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ventanillas | Banco Omonte</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="ancho cabecera-fila">
+      <a class="marca" href="index.html">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M10 12v9M16 9v14M22 12v9"/></svg>
+        Banco Omonte
+      </a>
+      <nav aria-label="Principal">
+        <a href="index.html">Inicio</a>
+        <a href="ventanillas.html" aria-current="page">Ventanillas</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="ancho">
+    <div class="titulo-pagina">
+      <div>
+        <h1>Flujo de ventanillas</h1>
+        <p>Registre operaciones o consulte el total de un tramo. Puede elegir las ventanillas haciendo clic en ellas.</p>
+      </div>
+      <div class="acciones">
+        <button class="boton boton-linea" id="construir" type="button">Ver construcción del árbol</button>
+        <button class="boton boton-linea" id="abrir-carga" type="button">Cargar jornada</button>
+      </div>
+    </div>
+
+    <div class="espacio">
+      <div class="principal">
+        <section class="operacion" aria-label="Nueva operación">
+          <div class="modos" role="group" aria-label="Tipo de operación">
+            <button type="button" data-modo="Q" aria-pressed="true">Consultar tramo</button>
+            <button type="button" data-modo="U" aria-pressed="false">Registrar operaciones</button>
+          </div>
+          <form id="formulario" novalidate>
+            <label data-para="Q">Desde <input id="campo-l" type="number" inputmode="numeric" min="1"></label>
+            <label data-para="Q">Hasta <input id="campo-r" type="number" inputmode="numeric" min="1"></label>
+            <label data-para="U" hidden>Ventanilla <input id="campo-p" type="number" inputmode="numeric" min="1"></label>
+            <label data-para="U" hidden>Operaciones <input id="campo-x" class="campo-largo" type="number" value="6"></label>
+            <button class="boton" id="ejecutar" type="submit">Consultar</button>
+          </form>
+          <p class="error" id="error" role="alert" hidden></p>
+        </section>
+
+        <section class="cola" id="cola" hidden aria-label="Eventos pendientes">
+          <p id="cola-texto"></p>
+          <div class="acciones">
+            <button class="boton boton-oro" id="cola-siguiente" type="button">Ejecutar siguiente</button>
+            <button class="boton boton-linea" id="cola-todos" type="button">Procesar todos</button>
+          </div>
+        </section>
+
+        <section aria-label="Ventanillas y árbol de Fenwick">
+          <div class="desliza" id="desliza"><div class="tablero" id="tablero"></div></div>
+        </section>
+
+        <section class="reproductor" aria-label="Control de la animación">
+          <p class="narracion" id="narracion" aria-live="polite"></p>
+          <div class="controles">
+            <button type="button" id="inicio" aria-label="Ir al inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5l-9 7 9 7z"/></svg></button>
+            <button type="button" id="atras" aria-label="Paso anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l-9 7 9 7z"/></svg></button>
+            <button type="button" id="reproducir" class="grande" aria-label="Reproducir"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5l11 7-11 7z"/><path class="i-pausa" d="M8 5v14M16 5v14"/></svg></button>
+            <button type="button" id="adelante" aria-label="Paso siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l9 7-9 7z"/></svg></button>
+            <button type="button" id="final" aria-label="Ir al final"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l9 7-9 7z"/></svg></button>
+            <input type="range" id="linea-tiempo" min="0" max="0" value="0" aria-label="Paso de la animación">
+            <span class="contador" id="contador"></span>
+            <label class="velocidad">Velocidad
+              <select id="velocidad"><option value="2200">0,5×</option><option value="1100" selected>1×</option><option value="550">2×</option></select>
+            </label>
+          </div>
+        </section>
+      </div>
+
+      <aside class="lateral">
+        <section aria-labelledby="t-codigo">
+          <h2 id="t-codigo">Código en ejecución</h2>
+          <div class="codigo" id="codigo"></div>
+          <dl class="variables" id="variables"></dl>
+        </section>
+        <section aria-labelledby="t-binario">
+          <h2 id="t-binario">El salto en binario</h2>
+          <div class="binario" id="binario"></div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="bitacora" aria-labelledby="t-bitacora">
+      <h2 id="t-bitacora">Bitácora de la jornada</h2>
+      <p class="vacio" id="bitacora-vacia">Todavía no hay eventos. Los que ejecute aparecerán aquí con su resultado.</p>
+      <div class="desliza" id="bitacora-tabla" hidden>
+        <table>
+          <thead><tr><th>N.º</th><th>Evento</th><th>Descripción</th><th>Resultado</th></tr></thead>
+          <tbody id="eventos"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="carga" aria-labelledby="t-carga">
+    <form id="form-carga" novalidate>
+      <h2 id="t-carga">Cargar jornada</h2>
+      <p>Pegue los datos con el formato del enunciado o empiece con un ejemplo. Se reemplaza la jornada actual.</p>
+      <div class="acciones">
+        <button class="boton boton-linea" type="button" data-ejemplo="0">Ejemplo 1</button>
+        <button class="boton boton-linea" type="button" data-ejemplo="1">Ejemplo 2</button>
+        <button class="boton boton-linea" type="button" data-ejemplo="2">Ejemplo 3</button>
+      </div>
+      <label for="texto-carga">Datos de entrada</label>
+      <textarea id="texto-carga" rows="9" spellcheck="false" aria-describedby="ayuda-carga"></textarea>
+      <p class="ayuda" id="ayuda-carga">Primera línea: N y Q. Segunda: los N valores. Después, un evento por línea: <code>U p x</code> o <code>Q l r</code>. Hasta 32 ventanillas.</p>
+      <p class="error" id="error-carga" role="alert" hidden></p>
+      <div class="dialogo-pie">
+        <div class="azar">
+          <label>Ventanillas <input type="number" id="azar-n" min="1" max="32" value="16"></label>
+          <button class="boton boton-linea" type="button" id="azar">Generar al azar</button>
+        </div>
+        <div class="acciones">
+          <button class="boton boton-linea" type="button" id="cancelar-carga">Cancelar</button>
+          <button class="boton" type="submit">Cargar</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="pie"><div class="ancho">Proyecto final de Algorítmica II, UPB</div></footer>
+
+  <script src="js/fenwick.js"></script>
+  <script src="js/pasos.js"></script>
+  <script src="js/entrada.js"></script>
+  <script src="js/ventanillas.js"></script>
+</body>
+</html>
