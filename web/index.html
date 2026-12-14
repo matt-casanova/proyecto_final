@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Banco Omonte</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="ancho cabecera-fila">
+      <a class="marca" href="index.html">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M10 12v9M16 9v14M22 12v9"/></svg>
+        Banco Omonte
+      </a>
+      <nav aria-label="Principal">
+        <a href="index.html" aria-current="page">Inicio</a>
+        <a href="ventanillas.html">Ventanillas</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="portada">
+      <div class="ancho portada-fila">
+        <div>
+          <h1>Las operaciones del banco, explicadas paso a paso</h1>
+          <p>Cada área de Banco Omonte tiene un problema que resolver a diario. Aquí se ingresan los datos, se obtiene la respuesta y se ve cómo la calcula el algoritmo.</p>
+          <a class="boton boton-oro" href="ventanillas.html">Ir a Ventanillas</a>
+        </div>
+        <svg class="portada-arbol" viewBox="0 0 472 262" aria-hidden="true">
+          <rect class="p-ventanilla" x="0" y="0" width="52" height="46" rx="3"/>
+          <rect class="p-ventanilla" x="60" y="0" width="52" height="46" rx="3"/>
+          <rect class="p-ventanilla" x="120" y="0" width="52" height="46" rx="3"/>
+          <rect class="p-ventanilla" x="180" y="0" width="52" height="46" rx="3"/>
+          <rect class="p-ventanilla" x="240" y="0" width="52" height="46" rx="3"/>
+          <rect class="p-ventanilla" x="300" y="0" width="52" height="46" rx="3"/>
+          <rect class="p-ventanilla" x="360" y="0" width="52" height="46" rx="3"/>
+          <rect class="p-ventanilla" x="420" y="0" width="52" height="46" rx="3"/>
+          <rect class="p-bloque" x="0" y="64" width="52" height="34" rx="3"/>
+          <rect class="p-bloque" x="0" y="116" width="112" height="34" rx="3"/>
+          <rect class="p-bloque" x="120" y="64" width="52" height="34" rx="3"/>
+          <rect class="p-activa" x="0" y="168" width="232" height="34" rx="3"/>
+          <rect class="p-bloque" x="240" y="64" width="52" height="34" rx="3"/>
+          <rect class="p-activa" x="240" y="116" width="112" height="34" rx="3"/>
+          <rect class="p-activa" x="360" y="64" width="52" height="34" rx="3"/>
+          <rect class="p-bloque" x="0" y="220" width="472" height="34" rx="3"/>
+          <path class="p-flecha" d="M386 98C386 110 326 104 326 114M326 150C326 162 206 156 206 166"/>
+        </svg>
+      </div>
+    </section>
+
+    <section class="ancho areas" aria-labelledby="titulo-areas">
+      <h2 id="titulo-areas">Áreas del banco</h2>
+
+      <article class="area">
+        <svg viewBox="0 0 160 96" aria-hidden="true">
+          <g class="d-suave"><rect x="4" y="6" width="33" height="20"/><rect x="43" y="6" width="33" height="20"/><rect x="82" y="6" width="33" height="20"/><rect x="121" y="6" width="33" height="20"/></g>
+          <rect class="d-vino" x="4" y="34" width="33" height="14"/><rect class="d-vino" x="82" y="34" width="33" height="14"/>
+          <rect class="d-vino" x="4" y="54" width="72" height="14"/><rect class="d-oro" x="4" y="74" width="150" height="14"/>
+        </svg>
+        <div>
+          <h3>Ventanillas</h3>
+          <p>Registrar operaciones en una ventanilla y conocer al instante el total de cualquier tramo de la línea.</p>
+          <p class="tecnica">Fenwick Tree</p>
+        </div>
+        <a class="boton" href="ventanillas.html">Abrir</a>
+      </article>
+
+      <article class="area area-pendiente">
+        <svg viewBox="0 0 160 96" aria-hidden="true">
+          <g class="d-suave"><rect x="46" y="4" width="32" height="19"/><rect x="82" y="4" width="32" height="19"/><rect x="82" y="27" width="32" height="19"/><rect x="82" y="50" width="32" height="19"/><rect x="46" y="73" width="32" height="19"/><rect x="82" y="73" width="32" height="19"/></g>
+          <rect class="d-oro" x="46" y="27" width="32" height="19"/><rect class="d-oro" x="46" y="50" width="32" height="19"/>
+        </svg>
+        <div>
+          <h3>Salas</h3>
+          <p>Decidir qué salas cerrar para conservar la mayor utilidad sin bloquear el paso de los clientes.</p>
+          <p class="tecnica">Programación dinámica</p>
+        </div>
+        <span class="estado">En preparación</span>
+      </article>
+
+      <article class="area area-pendiente">
+        <svg viewBox="0 0 160 96" aria-hidden="true">
+          <path class="d-poligono" d="M36 88V8h32v48h60v32z"/>
+          <g class="d-oro"><circle cx="36" cy="88" r="4"/><circle cx="36" cy="8" r="4"/><circle cx="68" cy="8" r="4"/><circle cx="68" cy="56" r="4"/><circle cx="128" cy="56" r="4"/><circle cx="128" cy="88" r="4"/></g>
+        </svg>
+        <div>
+          <h3>Bóvedas</h3>
+          <p>Calcular la superficie exacta de una bóveda a partir de los vértices de su plano.</p>
+          <p class="tecnica">Fórmula de Shoelace</p>
+        </div>
+        <span class="estado">En preparación</span>
+      </article>
+    </section>
+  </main>
+
+  <footer class="pie"><div class="ancho">Proyecto final de Algorítmica II, UPB</div></footer>
+</body>
+</html>
