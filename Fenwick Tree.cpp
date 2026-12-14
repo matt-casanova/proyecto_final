@@ -10,13 +10,13 @@ int bit_bajo(int i) {
 }
 
 void crear_fenwick_tree(int N){
-    
     ft.assign(N+1,0);
-
     for(int i=1;i<=N;i++){
+        //sumamos el valor del vector original a la posicion correspondiente en el fenwick tree
         ft[i] += v[i-1];
-
         if(i + bit_bajo(i) <= N){
+            //reemplazamos el valor del fenwick tree 
+            //en la posicion correspondiente con la suma de los valores anteriores
             ft[i + bit_bajo(i)] += ft[i];
         }
     }
