@@ -49,7 +49,46 @@ void actualizacion(int pos, long long val){
         pos += bit_bajo(pos);
     }
 }
+//main
+
 int main(){
-    freopen("input.txt", "r", stdin);
-    freopen("output.txt", "w", stdout); 
+    ios::sync_with_stdio(false);
+    cin.tie(NULL);
+
+    int Q;
+
+    cin >> N >> Q;
+
+    for(int i=0;i<N;i++){
+        long long x;
+        cin >> x;
+        v.push_back(x);
+    }
+
+    crear_fenwick_tree(N);
+
+    for(int i=0;i<Q;i++){
+        char tipo;
+        cin >> tipo;
+
+        if(tipo == 'U'){
+            int p;
+            long long x;
+
+            cin >> p >> x;
+
+            actualizacion(p-1, v[p-1] + x);
+        }
+
+        else if(tipo == 'Q'){
+            int l, r;
+
+            cin >> l >> r;
+
+            cout << consulta(l,r) << '\n';
+        }
+    }
+
+    return 0;
 }
+
