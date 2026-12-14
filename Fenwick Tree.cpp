@@ -10,6 +10,7 @@ int bit_bajo(int i) {
 }
 
 void crear_fenwick_tree(int N){
+    
     ft.assign(N+1,0);
 
     for(int i=1;i<=N;i++){
