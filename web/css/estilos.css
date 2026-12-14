@@ -99,8 +99,8 @@ input[type="number"].campo-largo { width: 100px; }
 .ventanilla.valor-largo strong { font-size: .95rem; }
 .ventanilla .signo { height: 18px; font-size: .78rem; line-height: 18px; font-weight: 600; }
 .ventanilla:hover { border-color: var(--vino); }
-.ventanilla.foco, .ventanilla.rango { background: var(--oro-claro); border-color: var(--oro); }
-.ventanilla.foco .rotulo, .ventanilla.rango .rotulo { background: var(--oro); color: var(--vino-oscuro); }
+.ventanilla.foco, .ventanilla.lee, .ventanilla.rango { background: var(--oro-claro); border-color: var(--oro); }
+.ventanilla.foco .rotulo, .ventanilla.lee .rotulo, .ventanilla.rango .rotulo { background: var(--oro); color: var(--vino-oscuro); }
 .ventanilla.mas { background: var(--oliva-claro); border-color: var(--oliva); }
 .ventanilla.mas .rotulo { background: var(--oliva); color: #fff; }
 .ventanilla.menos { background: var(--ladrillo-claro); border-color: var(--ladrillo); }
@@ -148,7 +148,7 @@ input[type="number"].campo-largo { width: 100px; }
 .lateral { display: grid; gap: 16px; }
 .lateral > * { min-width: 0; }
 .lateral h2 { font-size: 1.1rem; margin-bottom: 8px; }
-.codigo { background: #2f1a18; color: #f3e4d3; border-radius: 6px; padding: 10px 0; font: 13.5px/1.6 var(--mono); overflow-x: auto; }
+.codigo { background: #2f1a18; color: #f3e4d3; border-radius: 6px; padding: 10px 0; font: 13px/1.45 var(--mono); overflow-x: auto; }
 .codigo pre { margin: 0; font: inherit; width: max-content; min-width: 100%; }
 .codigo pre + pre { margin-top: 8px; padding-top: 8px; border-top: 1px solid #573935; }
 .codigo span { display: block; padding: 0 12px; border-left: 4px solid transparent; }

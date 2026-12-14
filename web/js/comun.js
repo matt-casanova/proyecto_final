@@ -49,13 +49,14 @@ function crearLector(texto) {
 }
 
 // Codigo con una linea resaltada por funcion. "principal" es la que se esta ejecutando;
-// las demas quedan en espera hasta que esa termine.
-function pintarCodigo(zona, codigo, funciones, lineas) {
+// las demas quedan en espera hasta que esa termine. "espera" marca ademas la linea donde
+// aguarda otra llamada de la misma funcion, cuando es recursiva.
+function pintarCodigo(zona, codigo, funciones, lineas, espera = {}) {
   const principal = funciones.at(-1);
   zona.replaceChildren(...funciones.map((fn) => {
     const pre = crear('pre');
     codigo[fn].forEach((linea, i) => {
-      let clase = '';
+      let clase = espera[fn] === i ? 'en-espera' : '';
       if (lineas[fn] === i) {
         clase = fn === principal || lineas[principal] === undefined ? 'actual' : 'en-espera';
       }

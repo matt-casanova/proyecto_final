@@ -2,9 +2,8 @@
 
 // ---------- Estado ----------
 
-let vals = [];         // vals[1..n]: operaciones de cada ventanilla
+let fenwick = null;    // guarda los valores (v) y el arbol (ft)
 let iniciales = [];    // valores con los que empezo la jornada
-let fenwick = null;
 let eventos = [];      // { ev, estado: 'pendiente' | 'animando' | 'listo' | 'error', resultado }
 let modo = 'Q';
 let anclaRango = null; // primer clic de un rango
@@ -13,7 +12,7 @@ let pasos = [];
 const reproductor = new Reproductor($('controles'), (k, ultimo) => {
   const paso = pasos[k];
   dibujarTablero(paso);
-  pintarCodigo($('codigo'), CODIGO, paso.funciones, paso.lineas);
+  pintarCodigo($('codigo'), CODIGO, paso.funciones, paso.lineas, paso.espera);
   pintarVariables($('variables'), paso.variables);
   dibujarBinario(paso.binario);
   $('narracion').textContent = paso.texto;
@@ -29,14 +28,15 @@ function mostrarPasos(lista, reproducir) {
   reproductor.cargar(pasos.length, { reproducir });
 }
 
+// Valores numerados desde 1, como las ventanillas
+const valores = () => [0, ...fenwick.v];
+
 function iniciarJornada(jornada) {
-  vals = jornada.vals.slice();
-  iniciales = vals.slice();
-  fenwick = new Fenwick(vals.length - 1);
-  for (let i = 1; i < vals.length; i++) fenwick.actualizar(i, vals[i]);
+  iniciales = jornada.vals.slice(1);
+  fenwick = new Fenwick(iniciales);
   eventos = jornada.eventos.map((ev) => ({ ev, estado: 'pendiente' }));
 
-  const n = fenwick.n;
+  const n = fenwick.N;
   for (const id of ['campo-l', 'campo-r', 'campo-p']) $(id).max = n;
   $('campo-l').value = Math.min(2, n);
   $('campo-r').value = Math.min(7, n);
@@ -45,7 +45,7 @@ function iniciarJornada(jornada) {
   mostrarError('');
 
   armarTablero(n);
-  const paso = pasoInicial(fenwick, vals);
+  const paso = pasoInicial(fenwick);
   paso.texto = eventos.length
     ? 'Jornada cargada. Ejecute el primer evento para ver cómo lo resuelve el árbol.'
     : 'Cada barra es un bloque del árbol: guarda la suma de las ventanillas que tiene encima.';
@@ -64,8 +64,8 @@ const describir = (ev) => (ev.tipo === 'U'
 // Aplica el evento al arbol y devuelve los pasos para animarlo
 function aplicar(entrada) {
   const { ev } = entrada;
-  if (ev.tipo === 'U') return pasosActualizar(fenwick, vals, ev.p, ev.x);
-  const { pasos: lista, total } = pasosConsultar(fenwick, vals, ev.l, ev.r);
+  if (ev.tipo === 'U') return pasosActualizar(fenwick, ev.p, ev.x);
+  const { pasos: lista, total } = pasosConsultar(fenwick, ev.l, ev.r);
   entrada.resultado = total;
   return lista;
 }
@@ -83,7 +83,7 @@ function ejecutar(entrada) {
 }
 
 function ejecutarNuevo(ev) {
-  const error = errorEvento(vals, ev);
+  const error = errorEvento(valores(), ev);
   mostrarError(error);
   if (error) return;
   const entrada = { ev };
@@ -97,7 +97,7 @@ const siguientePendiente = () => eventos.find((e) => e.estado === 'pendiente');
 
 // Un evento cargado puede dejar de ser valido si se registraron otras operaciones antes
 function descartarSiInvalido(entrada) {
-  const error = errorEvento(vals, entrada.ev);
+  const error = errorEvento(valores(), entrada.ev);
   if (!error) return false;
   entrada.estado = 'error';
   mostrarError(`No se aplicó ${textoEvento(entrada.ev)}. ${error}`);
@@ -121,7 +121,7 @@ function procesarTodos() {
     entrada.estado = 'listo';
     aplicados++;
   }
-  const paso = pasoInicial(fenwick, vals);
+  const paso = pasoInicial(fenwick);
   paso.texto = `Eventos procesados: ${aplicados}. Los resultados están en la bitácora.`;
   mostrarPasos([paso], false);
   dibujarEventos();
@@ -178,15 +178,15 @@ function armarTablero(n) {
     vistaVentanillas[i] = boton;
   }
 
-  // bit[i] ocupa las columnas que resume; cuanto mayor es lowbit(i), mas abajo va
+  // ft[i] ocupa las columnas que resume; cuanto mayor es bit_bajo(i), mas abajo va
   for (let i = 1; i <= n; i++) {
-    const ancho = lowbit(i);
+    const ancho = bit_bajo(i);
     const bloque = crear('div', 'bloque');
     bloque.style.gridColumn = `${inicioBloque(i)} / span ${ancho}`;
     bloque.style.gridRow = Math.log2(ancho) + 2;
     const nudo = crear('div', 'nudo');
     nudo.style.width = `${100 / ancho}%`;
-    nudo.append(crear('span', '', `bit[${i}]`), crear('strong'));
+    nudo.append(crear('span', '', `ft[${i}]`), crear('strong'));
     if (ancho > 1) bloque.append(crear('span', 'alcance', `V${inicioBloque(i)} a V${i}`));
     bloque.append(nudo);
     tablero.append(bloque);
@@ -197,7 +197,7 @@ function armarTablero(n) {
   tablero.append(flechas);
 }
 
-const SIGNOS = { mas: 'se suma', menos: 'se resta', rango: 'en el tramo', foco: 'registra' };
+const SIGNOS = { mas: 'se suma', menos: 'se resta', rango: 'en el tramo', foco: 'registra', lee: 'se lee' };
 
 function dibujarTablero(paso) {
   for (let i = 1; i < vistaVentanillas.length; i++) {
@@ -213,7 +213,7 @@ function dibujarTablero(paso) {
   for (let i = 1; i < vistaBloques.length; i++) {
     const el = vistaBloques[i];
     el.className = `bloque ${paso.bloques[i] || ''} ${paso.activo === i ? 'activo' : ''}`;
-    el.querySelector('strong').textContent = num(paso.bit[i]);
+    el.querySelector('strong').textContent = num(paso.ft[i]);
     el.querySelector('.chip')?.remove();
     if (paso.chip?.i === i) el.append(crear('span', 'chip', paso.chip.texto));
   }
@@ -239,7 +239,7 @@ function dibujarFlechas(paso) {
       d: `M${A.x} ${A.abajo}C${A.x} ${medio + 6} ${B.x} ${medio - 6} ${B.x} ${B.arriba - 3}`,
       'marker-end': 'url(#punta)',
     });
-    if (paso.tipo === 'saltar' && k === paso.saltos.length - 1) {
+    if ((paso.tipo === 'saltar' || paso.tipo === 'pasar') && k === paso.saltos.length - 1) {
       linea.setAttribute('pathLength', '1');
       linea.setAttribute('class', 'nueva');
     }
@@ -255,21 +255,21 @@ const aBinario = (v) => (v & (2 ** BITS - 1)).toString(2).padStart(BITS, '0');
 function dibujarBinario(b) {
   const zona = $('binario');
   if (!b) {
-    zona.replaceChildren(crear('p', 'vacio', 'Cada salto depende del último bit encendido de pos. Aquí se ve la cuenta pos & -pos mientras el ciclo avanza.'));
+    zona.replaceChildren(crear('p', 'vacio', 'bit_bajo(i) devuelve i & -i, el último bit encendido. Aquí se ve esa cuenta en cada salto.'));
     return;
   }
-  const salto = lowbit(b.pos);
+  const salto = bit_bajo(b.valor);
   const columna = BITS - 1 - Math.log2(salto);
   const tabla = crear('table');
-  for (const [nombre, valor] of [[`pos = ${b.pos}`, b.pos], [`-pos = −${b.pos}`, -b.pos], [`pos & -pos = ${salto}`, salto]]) {
+  for (const [nombre, valor] of [[`${b.nombre} = ${b.valor}`, b.valor], [`-${b.nombre} = −${b.valor}`, -b.valor], [`${b.nombre} & -${b.nombre} = ${salto}`, salto]]) {
     const fila = crear('tr');
     fila.append(crear('th', '', nombre));
     [...aBinario(valor)].forEach((c, i) => fila.append(crear('td', i === columna ? 'bit' : '', c)));
     tabla.append(fila);
   }
   const cuenta = b.destino === undefined
-    ? `bit[${b.pos}] resume ${salto} ${salto === 1 ? 'ventanilla' : 'ventanillas'}.`
-    : `Siguiente pos: ${b.pos} ${b.signo} ${b.salto} = ${b.destino}`;
+    ? `bit_bajo(${b.valor}) = ${salto}: ft[${b.valor}] resume ${salto} ${salto === 1 ? 'ventanilla' : 'ventanillas'}.`
+    : `${b.rotulo ?? `Siguiente ${b.nombre}`}: ${b.valor} ${b.signo} ${salto} = ${b.destino}`;
   zona.replaceChildren(tabla, crear('p', 'cuenta', cuenta));
 }
 
@@ -317,8 +317,8 @@ const mostrarErrorCarga = (texto) => ponerError('error-carga', texto);
 function abrirCarga() {
   const validos = eventos.filter((e) => e.estado !== 'error');
   $('texto-carga').value = [
-    `${fenwick.n} ${validos.length}`,
-    iniciales.slice(1).join(' '),
+    `${fenwick.N} ${validos.length}`,
+    iniciales.join(' '),
     ...validos.map((e) => textoEvento(e.ev)),
   ].join('\n');
   mostrarErrorCarga('');
@@ -347,7 +347,7 @@ $('cola-todos').addEventListener('click', procesarTodos);
 $('construir').addEventListener('click', () => {
   cerrarAnimados();
   dibujarEventos();
-  mostrarPasos(pasosConstruir(vals), true);
+  mostrarPasos(pasosConstruir(fenwick.v), true);
 });
 
 $('abrir-carga').addEventListener('click', abrirCarga);
