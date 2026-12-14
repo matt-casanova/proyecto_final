@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bóvedas | Banco Omonte</title>
+  <link rel="stylesheet" href="css/estilos.css">
+  <style>
+    @media (min-width: 1081px) {
+      .espacio-bovedas { grid-template-columns: minmax(0, 1fr) 472px; }
+    }
+    .espacio-bovedas .codigo { font-size: 12px; line-height: 1.55; }
+
+    /* Plano */
+    .marco-plano { padding: 14px 18px 12px; }
+    #plano-boveda { display: block; width: 100%; height: clamp(260px, calc(100vh - 420px), 560px); border: 1px solid var(--borde); border-radius: 4px; background: #fff; cursor: crosshair; touch-action: none; user-select: none; }
+    .b-malla { stroke: var(--arena); }
+    .b-eje { stroke: #a88f7a; stroke-width: 1.5; }
+    .b-escala { font: 11px var(--mono); fill: var(--tinta-suave); }
+    .b-poligono { fill: var(--oro-claro); fill-opacity: .45; stroke: var(--vino); stroke-width: 2.5; stroke-linejoin: round; }
+    .b-poligono.final { fill: var(--oro); fill-opacity: .6; }
+    .b-triangulo { stroke-width: 1; }
+    .b-triangulo.mas { fill: var(--oliva); fill-opacity: .2; stroke: var(--oliva); }
+    .b-triangulo.menos { fill: var(--ladrillo); fill-opacity: .25; stroke: var(--ladrillo); }
+    .b-triangulo.actual { fill-opacity: .5; stroke-width: 2.5; }
+    .b-guia { stroke: var(--tinta-suave); stroke-dasharray: 5 5; }
+    .b-pared { stroke: var(--vino); stroke-width: 6; stroke-linecap: round; }
+    .b-origen { fill: var(--tinta); }
+    .b-vertice { fill: #fff; stroke: var(--vino); stroke-width: 2.5; cursor: grab; }
+    .b-vertice.en-par { fill: var(--oro); }
+    .b-rotulo { font: 600 13px var(--texto); fill: var(--tinta); paint-order: stroke; stroke: #fff; stroke-width: 4px; pointer-events: none; }
+    .pie-plano { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; margin-top: 8px; }
+    .pie-plano .leyenda { margin: 0; }
+    #resultado { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    /* Tabla de vertices */
+    #marco-vertices { max-height: 270px; overflow: auto; border: 1px solid var(--borde); border-radius: 6px; background: var(--panel); }
+    .tabla-vertices { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    .tabla-vertices th, .tabla-vertices td { padding: 3px 8px; border-bottom: 1px solid var(--borde); text-align: right; }
+    .tabla-vertices thead th { position: sticky; top: 0; z-index: 1; background: var(--arena); font: 600 .82rem var(--mono); }
+    .tabla-vertices th:first-child { text-align: left; }
+    .tabla-vertices input[type="number"] { width: 78px; margin: 0; padding: 3px 6px; text-align: right; }
+    .tabla-vertices tr.actual { background: var(--oro-claro); }
+    .tabla-vertices tr.siguiente { background: #fbf2dd; }
+    .tabla-vertices td.mas { color: var(--oliva); font-weight: 700; }
+    .tabla-vertices td.menos { color: var(--ladrillo); font-weight: 700; }
+    #quitar:disabled, #vaciar:disabled { opacity: .45; cursor: default; }
+  </style>
+</head>
+<body>
+  <header class="cabecera">
+    <div class="ancho cabecera-fila">
+      <a class="marca" href="index.html">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M10 12v9M16 9v14M22 12v9"/></svg>
+        Banco Omonte
+      </a>
+      <nav aria-label="Principal">
+        <a href="index.html">Inicio</a>
+        <a href="ventanillas.html">Ventanillas</a>
+        <a href="salas.html">Salas</a>
+        <a href="bovedas.html" aria-current="page">Bóvedas</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="ancho">
+    <div class="titulo-pagina">
+      <div>
+        <h1>Superficie de bóvedas</h1>
+        <p>Dibuje el plano de la bóveda, en metros, y vea cómo la fórmula de Shoelace calcula su área pared por pared.</p>
+      </div>
+      <button class="boton boton-linea" id="abrir-carga" type="button">Cargar plano</button>
+    </div>
+
+    <div class="espacio espacio-bovedas">
+      <div class="principal">
+        <form class="operacion" id="formulario" novalidate>
+          <button class="boton" type="submit">Calcular área</button>
+          <button class="boton boton-linea" id="quitar" type="button">Quitar último vértice</button>
+          <button class="boton boton-linea" id="vaciar" type="button">Vaciar plano</button>
+          <label id="zona-caso" hidden>Bóveda <select id="caso"></select></label>
+          <p class="error" id="error" role="alert" hidden></p>
+        </form>
+
+        <section class="marco-plano" aria-label="Plano de la bóveda">
+          <svg id="plano-boveda" role="img" aria-label="Plano de la bóveda. Los vértices también se pueden editar en la tabla."></svg>
+          <div class="pie-plano">
+            <p class="leyenda"><i class="l-lista"></i>Triángulo que suma<i class="l-inf"></i>Triángulo que resta<i class="l-reuso"></i>Área de la bóveda</p>
+            <p id="resultado"></p>
+          </div>
+        </section>
+
+        <section class="reproductor" aria-label="Control de la animación">
+          <p class="narracion" id="narracion" aria-live="polite"></p>
+          <div class="controles" id="controles"></div>
+        </section>
+      </div>
+
+      <aside class="lateral">
+        <section aria-labelledby="t-codigo">
+          <h2 id="t-codigo">Código en ejecución</h2>
+          <div class="codigo" id="codigo"></div>
+          <dl class="variables" id="variables"></dl>
+        </section>
+        <section aria-labelledby="t-vertices">
+          <h2 id="t-vertices">Vértices y productos</h2>
+          <div id="marco-vertices">
+            <table class="tabla-vertices">
+              <thead><tr><th>i</th><th>x</th><th>y</th><th>producto</th><th>area_acum</th></tr></thead>
+              <tbody id="vertices"></tbody>
+            </table>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="carga" aria-labelledby="t-carga">
+    <form id="form-carga" novalidate>
+      <h2 id="t-carga">Cargar plano</h2>
+      <p>Pegue los datos con el formato del enunciado o empiece con un ejemplo. Se reemplaza el plano actual.</p>
+      <div class="acciones">
+        <button class="boton boton-linea" type="button" data-ejemplo="0">Ejemplo 1</button>
+        <button class="boton boton-linea" type="button" data-ejemplo="1">Ejemplo 2</button>
+        <button class="boton boton-linea" type="button" data-ejemplo="2">Ejemplo 3</button>
+      </div>
+      <label for="texto-carga">Datos de entrada</label>
+      <textarea id="texto-carga" rows="9" spellcheck="false" aria-describedby="ayuda-carga"></textarea>
+      <p class="ayuda" id="ayuda-carga">Cada bóveda: una línea con M y después M líneas con las coordenadas x e y, en orden alrededor del perímetro. Termina con <code>0</code>. De 3 a 30 vértices.</p>
+      <p class="error" id="error-carga" role="alert" hidden></p>
+      <div class="dialogo-pie">
+        <button class="boton boton-linea" type="button" id="cancelar-carga">Cancelar</button>
+        <button class="boton" type="submit">Cargar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="pie"><div class="ancho">Proyecto final de Algorítmica II, UPB</div></footer>
+
+  <script src="js/comun.js"></script>
+  <script>
+// ---------- Datos ----------
+
+const LIMITE = { min: 3, max: 30, coord: 10000, casos: 20 };
+
+const EJEMPLOS = [
+  '6\n0 0\n6 0\n6 2\n2 2\n2 5\n0 5\n0',
+  '3\n0 0\n5 0\n0 3\n0',
+  '5\n-2 -1\n4 -1\n4 3\n1 5\n-2 3\n0',
+];
+
+// Copia de Geometria.cpp, sin comentarios y con sangria mas corta
+const CODIGO = {
+  area: [
+    'double area(const vector<Punto>& poligono) {',
+    '  int n = poligono.size();',
+    '  long long area_acum = 0;',
+    '  for (int i = 0; i < n; i++) {',
+    '    area_acum += producto_cruz(poligono[i], poligono[(i + 1) % n]);',
+    '  }',
+    '  return abs(area_acum) / 2.0;',
+    '}',
+  ],
+  producto_cruz: [
+    'long long producto_cruz(Punto A, Punto B) {',
+    '  return (A.x * B.y) - (A.y * B.x);',
+    '}',
+  ],
+};
+
+// Linea que se resalta en cada tipo de paso
+const LINEAS = {
+  inicio: { area: 2 },
+  par: { area: 3 },
+  cruz: { area: 4, producto_cruz: 1 },
+  acumular: { area: 4 },
+  fin: { area: 6 },
+};
+
+// ---------- Algoritmo: las mismas funciones de Geometria.cpp ----------
+
+function producto_cruz(A, B) {
+  return (A.x * B.y) - (A.y * B.x);
+}
+
+// "anotar" recibe cada instruccion ejecutada; con esos avisos se arma la animacion
+function area(poligono, anotar = () => {}) {
+  const n = poligono.length;
+  let area_acum = 0;
+  anotar('inicio', { area_acum });
+
+  for (let i = 0; i < n; i++) {
+    const sig = (i + 1) % n;
+    anotar('par', { i, sig, area_acum });
+    const cruz = producto_cruz(poligono[i], poligono[sig]);
+    anotar('cruz', { i, sig, cruz, area_acum });
+    area_acum += cruz;
+    anotar('acumular', { i, sig, cruz, area_acum });
+  }
+
+  const resultado = Math.abs(area_acum) / 2;
+  anotar('fin', { area_acum, resultado });
+  return resultado;
+}
+
+// ---------- Pasos de la animacion ----------
+
+const ver = (v) => num(v + 0); // + 0 evita que JavaScript muestre "-0"
+const factor = (v) => (v < 0 ? '(' + ver(v) + ')' : ver(v));
+const coordenadas = (P) => '(' + ver(P.x) + ', ' + ver(P.y) + ')';
+
+function narrar(tipo, d, poligono) {
+  const { i, sig, cruz, area_acum } = d;
+  const n = poligono.length;
+  const A = poligono[i];
+  const B = poligono[sig];
+  if (tipo === 'inicio') return 'La bóveda tiene n = ' + n + ' vértices. area_acum empieza en 0.';
+  if (tipo === 'par') {
+    return sig === 0
+      ? 'i = ' + i + ' es el último vértice: (' + i + ' + 1) % ' + n + ' = 0, así que se une con V0 y el polígono se cierra.'
+      : 'i = ' + i + ': se toma la pared que va de V' + i + ' ' + coordenadas(A) + ' a V' + sig + ' ' + coordenadas(B) + '.';
+  }
+  if (tipo === 'cruz') {
+    const cuenta = '(' + factor(A.x) + ' × ' + factor(B.y) + ') − (' + factor(A.y) + ' × ' + factor(B.x) + ') = ' + ver(cruz) + '.';
+    if (cruz === 0) return cuenta + ' El origen está alineado con esta pared: no hay triángulo y no aporta nada.';
+    return cuenta + ' Es el doble del área del triángulo entre el origen y la pared, con signo ' + (cruz > 0 ? 'positivo' : 'negativo') + '.';
+  }
+  if (tipo === 'acumular') return 'area_acum pasa de ' + ver(area_acum - cruz) + ' a ' + ver(area_acum) + '.';
+  return '|' + ver(area_acum) + '| / 2.0 = ' + d.resultado.toFixed(1) + ' m². Se divide entre 2 porque cada producto es el doble de un triángulo.'
+    + (area_acum < 0 ? ' El signo negativo solo indica que los vértices van en sentido horario.' : '');
+}
+
+// Cada paso es una foto completa: permite avanzar y retroceder sin recalcular
+function pasosArea(poligono) {
+  const pasos = [];
+  const productos = [];
+  const acumulados = [];
+  area(poligono, (tipo, d) => {
+    if (tipo === 'cruz') productos.push(d.cruz);
+    if (tipo === 'acumular') acumulados.push(d.area_acum);
+    const variables = [['n', num(poligono.length)]];
+    if (d.i !== undefined) variables.push(['i', num(d.i)], ['(i + 1) % n', num(d.sig)]);
+    variables.push(['area_acum', ver(d.area_acum)]);
+    pasos.push({
+      tipo, i: d.i, sig: d.sig, resultado: d.resultado, variables,
+      productos: productos.slice(), acumulados: acumulados.slice(),
+      texto: narrar(tipo, d, poligono),
+    });
+  });
+  return pasos;
+}
+
+// ---------- Validacion: el enunciado pide un poligono simple ----------
+
+// 1 si A, B, C giran a la izquierda, -1 si giran a la derecha, 0 si estan alineados
+const giro = (A, B, C) => Math.sign(producto_cruz({ x: B.x - A.x, y: B.y - A.y }, { x: C.x - A.x, y: C.y - A.y }));
+
+const enPared = (A, B, P) => giro(A, B, P) === 0
+  && P.x >= Math.min(A.x, B.x) && P.x <= Math.max(A.x, B.x)
+  && P.y >= Math.min(A.y, B.y) && P.y <= Math.max(A.y, B.y);
+
+const seTocan = (A, B, C, D) => (giro(A, B, C) * giro(A, B, D) < 0 && giro(C, D, A) * giro(C, D, B) < 0)
+  || enPared(A, B, C) || enPared(A, B, D) || enPared(C, D, A) || enPared(C, D, B);
+
+// Devuelve el motivo por el que no se puede calcular, o null si el plano es valido
+function errorPoligono(p) {
+  const n = p.length;
+  if (n < LIMITE.min || n > LIMITE.max) return 'La bóveda debe tener entre ' + LIMITE.min + ' y ' + LIMITE.max + ' vértices.';
+  const valida = (v) => Number.isInteger(v) && Math.abs(v) <= LIMITE.coord;
+  const malo = p.findIndex((V) => !valida(V.x) || !valida(V.y));
+  if (malo !== -1) return 'Las coordenadas de V' + malo + ' deben ser enteros entre −10.000 y 10.000.';
+
+  for (let i = 0; i < n; i++) {
+    const [A, B, C] = [p[i], p[(i + 1) % n], p[(i + 2) % n]];
+    if (enPared(A, B, C) || enPared(B, C, A)) return 'Las paredes que se unen en V' + ((i + 1) % n) + ' se superponen.';
+    for (let j = i + 2; j < n; j++) {
+      if ((j + 1) % n === i) continue; // paredes vecinas: comparten un vertice
+      if (seTocan(A, B, p[j], p[(j + 1) % n])) return 'La pared que sale de V' + i + ' se cruza con la que sale de V' + j + '. Mueva un vértice para separarlas.';
+    }
+  }
+  return null;
+}
+
+// Lee una o varias bovedas hasta el 0 final. Lanza Error con un mensaje para el usuario.
+function leerCasos(texto) {
+  const lector = crearLector(texto);
+  const lista = [];
+  while (lector.quedan() || lista.length === 0) {
+    const m = lector.entero('M, la cantidad de vértices');
+    if (m === 0) {
+      if (lector.quedan()) throw new Error('Sobran datos después del 0 final: "' + lector.ver() + '".');
+      if (lista.length === 0) throw new Error('No hay ninguna bóveda antes del 0 final.');
+      break;
+    }
+    const donde = 'Bóveda ' + (lista.length + 1) + ': ';
+    if (lista.length === LIMITE.casos) throw new Error('Se aceptan hasta ' + LIMITE.casos + ' bóvedas.');
+    if (m < LIMITE.min || m > LIMITE.max) throw new Error(donde + 'M debe estar entre ' + LIMITE.min + ' y ' + LIMITE.max + ' para que el plano se pueda leer.');
+    const poligono = [];
+    for (let i = 0; i < m; i++) poligono.push({ x: lector.entero('la coordenada x de V' + i), y: lector.entero('la coordenada y de V' + i) });
+    const error = errorPoligono(poligono);
+    if (error) throw new Error(donde + error);
+    lista.push(poligono);
+  }
+  return lista;
+}
+
+// ---------- Estado ----------
+
+let casos = [];
+let vertices = [];      // { x, y }; NaN mientras un campo de la tabla esta vacio
+let corrida = null;     // pasos de la animacion, o null si el plano cambio
+let filas = [];
+let arrastrado = null;  // indice del vertice que se esta moviendo
+let vista = { ancho: 0, alto: 0, escala: 1, cx: 0, cy: 0, malla: 1 };
+
+const plano = $('plano-boveda');
+const X = (x) => vista.ancho / 2 + (x - vista.cx) * vista.escala;
+const Y = (y) => vista.alto / 2 - (y - vista.cy) * vista.escala;
+const legible = (V) => Number.isFinite(V.x) && Number.isFinite(V.y);
+
+const reproductor = new Reproductor($('controles'), dibujar);
+
+// Ajusta la escala para que entren el poligono y el origen
+function encuadrar() {
+  const puntos = [{ x: 0, y: 0 }, ...vertices.filter(legible)];
+  if (puntos.length === 1) puntos.push({ x: 10, y: 6 });
+  const xs = puntos.map((p) => p.x);
+  const ys = puntos.map((p) => p.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const margen = Math.max(1, 0.18 * Math.max(x1 - x0, y1 - y0));
+  const ancho = plano.clientWidth || 700;
+  const alto = plano.clientHeight || 360;
+  const escala = Math.min(ancho / (x1 - x0 + 2 * margen), alto / (y1 - y0 + 2 * margen));
+  let malla = 1; // separacion de la cuadricula: 1, 2, 5, 10, 20, 50...
+  for (let k = 0; malla * escala < 36; k++) malla = [1, 2, 5][k % 3] * 10 ** Math.floor(k / 3);
+  vista = { ancho, alto, escala, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, malla };
+}
+
+const fueraDeVista = () => vertices.filter(legible).some((V) => X(V.x) < 0 || X(V.x) > vista.ancho || Y(V.y) < 0 || Y(V.y) > vista.alto);
+
+function ponerVertices(lista) {
+  vertices = lista.map((V) => ({ ...V }));
+  encuadrar();
+  armarTabla();
+  reiniciar();
+}
+
+// El plano cambio: lo calculado ya no vale
+function reiniciar() {
+  corrida = null;
+  ponerError('error', '');
+  $('quitar').disabled = $('vaciar').disabled = vertices.length === 0;
+  reproductor.cargar(1);
+}
+
+function calcular() {
+  const error = errorPoligono(vertices);
+  ponerError('error', error);
+  if (error) return;
+  corrida = pasosArea(vertices);
+  reproductor.cargar(corrida.length, { reproducir: true });
+}
+
+// ---------- Dibujo de un paso ----------
+
+function dibujar(k) {
+  const paso = corrida ? corrida[k] : null;
+  dibujarPlano(paso);
+  dibujarTabla(paso);
+  pintarCodigo($('codigo'), CODIGO, ['area', 'producto_cruz'], paso ? LINEAS[paso.tipo] : {});
+  pintarVariables($('variables'), paso ? paso.variables : []);
+  $('narracion').textContent = paso
+    ? paso.texto
+    : 'Haga clic en el plano para agregar vértices o arrástrelos para moverlos. Después, presione Calcular área.';
+  $('resultado').textContent = paso?.tipo === 'fin' ? 'Área: ' + paso.resultado.toFixed(1) + ' m²' : 'Vértices: ' + vertices.length;
+}
+
+function dibujarPlano(paso) {
+  const { ancho, alto, escala, cx, cy, malla } = vista;
+  const piezas = [];
+  const trazo = (puntos, clase) => crearSvg('path', { class: clase, d: 'M' + puntos.map((p) => X(p.x) + ' ' + Y(p.y)).join('L') + 'Z' });
+  const recta = (x1, y1, x2, y2, clase) => crearSvg('line', { x1, y1, x2, y2, class: clase });
+
+  // Cuadricula, ejes y numeros en los bordes
+  for (let x = Math.ceil((cx - ancho / 2 / escala) / malla) * malla; X(x) <= ancho; x += malla) {
+    piezas.push(recta(X(x), 0, X(x), alto, x === 0 ? 'b-eje' : 'b-malla'));
+    if (X(x) > 34 && X(x) < ancho - 14) piezas.push(crearSvg('text', { x: X(x), y: alto - 6, class: 'b-escala', 'text-anchor': 'middle' }, ver(x)));
+  }
+  for (let y = Math.ceil((cy - alto / 2 / escala) / malla) * malla; Y(y) >= 0; y += malla) {
+    piezas.push(recta(0, Y(y), ancho, Y(y), y === 0 ? 'b-eje' : 'b-malla'));
+    if (Y(y) > 14 && Y(y) < alto - 22) piezas.push(crearSvg('text', { x: 6, y: Y(y) + 4, class: 'b-escala' }, ver(y)));
+  }
+
+  const puntos = vertices.filter(legible);
+  const final = paso?.tipo === 'fin';
+  if (puntos.length > 1) piezas.push(trazo(puntos, 'b-poligono' + (final ? ' final' : '')));
+
+  // Un triangulo con signo por cada producto ya calculado
+  if (paso && !final) {
+    const O = { x: 0, y: 0 };
+    paso.productos.forEach((cruz, i) => {
+      if (cruz === 0) return;
+      const ahora = i === paso.i ? ' actual' : '';
+      piezas.push(trazo([O, vertices[i], vertices[(i + 1) % vertices.length]], 'b-triangulo ' + (cruz > 0 ? 'mas' : 'menos') + ahora));
+    });
+    if (paso.i !== undefined) {
+      const A = vertices[paso.i];
+      const B = vertices[paso.sig];
+      piezas.push(recta(X(0), Y(0), X(A.x), Y(A.y), 'b-guia'), recta(X(0), Y(0), X(B.x), Y(B.y), 'b-guia'));
+      piezas.push(recta(X(A.x), Y(A.y), X(B.x), Y(B.y), 'b-pared'));
+    }
+    piezas.push(crearSvg('circle', { cx: X(0), cy: Y(0), r: 4, class: 'b-origen' }));
+  }
+
+  // Vertices, con el rotulo hacia afuera del poligono
+  const medio = (eje) => puntos.reduce((s, p) => s + p[eje], 0) / puntos.length;
+  const centro = { x: medio('x'), y: medio('y') };
+  vertices.forEach((V, i) => {
+    if (!legible(V)) return;
+    const enPar = paso && (i === paso.i || i === paso.sig);
+    const rotulo = 'V' + i + (vertices.length <= 12 ? ' ' + coordenadas(V) : '');
+    let derecha = V.x >= centro.x;
+    const largo = rotulo.length * 7.5 + 12;
+    if (derecha && X(V.x) + largo > ancho) derecha = false;
+    else if (!derecha && X(V.x) - largo < 0) derecha = true;
+    piezas.push(
+      crearSvg('circle', { cx: X(V.x), cy: Y(V.y), r: enPar ? 8 : 6, class: 'b-vertice' + (enPar ? ' en-par' : '') }),
+      crearSvg('text', { x: X(V.x) + (derecha ? 11 : -11), y: Y(V.y) + (V.y >= centro.y ? -9 : 20), class: 'b-rotulo', 'text-anchor': derecha ? 'start' : 'end' }, rotulo),
+    );
+  });
+
+  plano.replaceChildren(...piezas);
+}
+
+// ---------- Tabla de vertices ----------
+
+function armarTabla() {
+  filas = vertices.map((V, i) => {
+    const tr = crear('tr');
+    const campos = ['x', 'y'].map((eje) => {
+      const campo = crear('input');
+      campo.type = 'number';
+      campo.value = Number.isFinite(V[eje]) ? V[eje] : '';
+      campo.setAttribute('aria-label', 'Coordenada ' + eje + ' de V' + i);
+      campo.addEventListener('input', () => {
+        vertices[i][eje] = campo.value.trim() === '' ? NaN : Number(campo.value);
+        if (fueraDeVista()) encuadrar();
+        reiniciar();
+      });
+      return campo;
+    });
+    const celdas = campos.map((campo) => {
+      const td = crear('td');
+      td.append(campo);
+      return td;
+    });
+    const producto = crear('td');
+    const acumulado = crear('td');
+    tr.append(crear('th', '', 'V' + i), ...celdas, producto, acumulado);
+    return { tr, campos, producto, acumulado };
+  });
+  $('vertices').replaceChildren(...filas.map((f) => f.tr));
+}
+
+function dibujarTabla(paso) {
+  filas.forEach(({ tr, producto, acumulado }, i) => {
+    const cruz = paso?.productos[i];
+    const suma = paso?.acumulados[i];
+    tr.className = paso && i === paso.i ? 'actual' : paso && i === paso.sig ? 'siguiente' : '';
+    producto.textContent = cruz === undefined ? '' : conSigno(cruz + 0);
+    producto.className = cruz > 0 ? 'mas' : cruz < 0 ? 'menos' : '';
+    acumulado.textContent = suma === undefined ? '' : ver(suma);
+  });
+  if (paso?.i !== undefined) acercar($('marco-vertices'), filas[paso.i].tr);
+}
+
+// ---------- Dibujar con el mouse o el dedo ----------
+
+function posicion(e) {
+  const r = plano.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+// De pixeles a coordenadas enteras; en planos grandes redondea a valores comodos
+function aCoordenada(p) {
+  const salto = Math.max(1, vista.malla / 10);
+  const ajustar = (v) => Math.max(-LIMITE.coord, Math.min(LIMITE.coord, Math.round(v / salto) * salto)) + 0;
+  return {
+    x: ajustar((p.x - vista.ancho / 2) / vista.escala + vista.cx),
+    y: ajustar((vista.alto / 2 - p.y) / vista.escala + vista.cy),
+  };
+}
+
+plano.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  const p = posicion(e);
+  let i = vertices.findIndex((V) => Math.hypot(X(V.x) - p.x, Y(V.y) - p.y) < 14);
+  if (i === -1) {
+    if (vertices.length === LIMITE.max) {
+      ponerError('error', 'Se aceptan hasta ' + LIMITE.max + ' vértices.');
+      return;
+    }
+    vertices.push(aCoordenada(p));
+    i = vertices.length - 1;
+    armarTabla();
+    reiniciar();
+  }
+  arrastrado = i;
+  plano.setPointerCapture(e.pointerId);
+});
+
+plano.addEventListener('pointermove', (e) => {
+  if (arrastrado === null) return;
+  const nuevo = aCoordenada(posicion(e));
+  const viejo = vertices[arrastrado];
+  if (nuevo.x === viejo.x && nuevo.y === viejo.y) return;
+  vertices[arrastrado] = nuevo;
+  filas[arrastrado].campos[0].value = nuevo.x;
+  filas[arrastrado].campos[1].value = nuevo.y;
+  reiniciar();
+});
+
+for (const fin of ['pointerup', 'pointercancel']) plano.addEventListener(fin, () => { arrastrado = null; });
+
+// ---------- Conexion con la pagina ----------
+
+$('formulario').addEventListener('submit', (e) => {
+  e.preventDefault();
+  calcular();
+});
+$('quitar').addEventListener('click', () => ponerVertices(vertices.slice(0, -1)));
+$('vaciar').addEventListener('click', () => ponerVertices([]));
+$('caso').addEventListener('change', () => ponerVertices(casos[$('caso').value]));
+
+$('abrir-carga').addEventListener('click', () => {
+  const texto = (v) => (Number.isFinite(v) ? v : '?');
+  $('texto-carga').value = [vertices.length, ...vertices.map((V) => texto(V.x) + ' ' + texto(V.y)), ...(vertices.length ? [0] : [])].join('\n');
+  ponerError('error-carga', '');
+  reproductor.pausar();
+  $('carga').showModal();
+});
+$('cancelar-carga').addEventListener('click', () => $('carga').close());
+document.querySelectorAll('[data-ejemplo]').forEach((b) => b.addEventListener('click', () => {
+  $('texto-carga').value = EJEMPLOS[b.dataset.ejemplo];
+  ponerError('error-carga', '');
+}));
+$('form-carga').addEventListener('submit', (e) => {
+  e.preventDefault();
+  try {
+    cargarCasos(leerCasos($('texto-carga').value));
+    $('carga').close();
+  } catch (error) {
+    ponerError('error-carga', error.message);
+  }
+});
+
+function cargarCasos(lista) {
+  casos = lista;
+  $('zona-caso').hidden = casos.length < 2;
+  $('caso').replaceChildren(...casos.map((_, i) => {
+    const opcion = crear('option', '', (i + 1) + ' de ' + casos.length);
+    opcion.value = i;
+    return opcion;
+  }));
+  ponerVertices(casos[0]);
+}
+
+new ResizeObserver(() => {
+  encuadrar();
+  dibujar(reproductor.k);
+}).observe(plano);
+
+cargarCasos(leerCasos(EJEMPLOS[0]));
+  </script>
+</body>
+</html>
